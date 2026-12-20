@@ -1,0 +1,7 @@
+Live read-only smoke — Base mainnet deployment, no key loaded, writes disabled
+Date (Asia/Jakarta): 2026-12-21 05:42 WIB
+config: chainId 8453, feeBps 50, nextTaskId 10, totalEscrowedUsdc 15.000000, version SICEscrow-0.3.0, writesEnabled false, signer null
+quote 1 USDC: feeUsdc 0.005000, workerNetUsdc 0.995000
+list_tasks: 9 tasks — 8 Accepted, 1 Assigned (task 6, 15.000000 USDC)
+LIVE READ-ONLY SMOKE OK (no key, no writes)
+EXIT=0
