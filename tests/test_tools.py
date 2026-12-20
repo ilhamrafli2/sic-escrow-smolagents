@@ -118,7 +118,7 @@ class TestArmedLoopAgainstMock(unittest.TestCase):
 
 
 class TestSmolagentsToolSurface(unittest.TestCase):
-    def test_nine_tools_with_names_descriptions_inputs(self):
+    def test_fifteen_tools_with_names_descriptions_inputs(self):
         tools = make_tools(dry_client())
         self.assertEqual(
             [t.name for t in tools],
@@ -132,6 +132,12 @@ class TestSmolagentsToolSurface(unittest.TestCase):
                 "sic_submit_result",
                 "sic_accept_task",
                 "sic_refund_task",
+                "sic_preview_resolve",
+                "sic_assign_worker",
+                "sic_dispute_task",
+                "sic_cancel_task",
+                "sic_finalize_task",
+                "sic_resolve_dispute",
             ],
         )
         for tool in tools:

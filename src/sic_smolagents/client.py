@@ -21,10 +21,39 @@ from .safety import (
     validate_worker_address,
 )
 
-READ_TOOLS = ("sic_config", "sic_quote", "sic_list_tasks", "sic_read_task")
-WRITE_TOOLS = ("sic_post_task", "sic_claim", "sic_submit", "sic_accept", "sic_refund")
+READ_TOOLS = (
+    "sic_config",
+    "sic_quote",
+    "sic_list_tasks",
+    "sic_read_task",
+    "sic_preview_resolve",
+)
+WRITE_TOOLS = (
+    "sic_post_task",
+    "sic_assign_worker",
+    "sic_claim",
+    "sic_submit",
+    "sic_accept",
+    "sic_dispute",
+    "sic_refund",
+    "sic_cancel",
+    "sic_finalize",
+    "sic_resolve",
+)
 
 PROTOCOL_VERSION = "2024-11-05"
+
+
+
+def _parse_bps(value) -> int:
+    """Basis points as an int in [0, 10000]; floats and bools rejected."""
+    if isinstance(value, bool):
+        raise SafetyError("worker share bps must be an integer 0..10000.")
+    if isinstance(value, str) and value.isdigit():
+        value = int(value)
+    if not isinstance(value, int) or not 0 <= value <= 10_000:
+        raise SafetyError("worker share bps must be an integer 0..10000.")
+    return value
 
 
 class McpError(RuntimeError):
@@ -106,6 +135,50 @@ class StdioMcpTransport:
                 "tools/call", {"name": name, "arguments": arguments}
             )
         return _unwrap_tool_result(result)
+
+    def sic_preview_resolve(self, task_id, worker_bps) -> dict:
+        """Read-only: preview a dispute resolution split. Sends nothing."""
+        tid = parse_task_id(task_id)
+        bps = _parse_bps(worker_bps)
+        return self._call(
+            "sic_preview_resolve", {"taskId": tid, "workerBps": bps}
+        )
+
+    # -- recovery / lifecycle write tools (opt-in; dry-run by default) ----
+    def sic_assign_worker(self, task_id, worker: str) -> dict:
+        tid = parse_task_id(task_id)
+        address = validate_worker_address(worker)
+        return self._write(
+            "sic_assign_worker",
+            {"taskId": tid, "worker": address},
+            {"taskId": tid, "worker": address},
+        )
+
+    def sic_dispute_task(self, task_id, reason: str) -> dict:
+        tid = parse_task_id(task_id)
+        require_text(reason, "reason")
+        return self._write(
+            "sic_dispute",
+            {"taskId": tid, "reason": reason},
+            {"taskId": tid, "reason": reason},
+        )
+
+    def sic_cancel_task(self, task_id) -> dict:
+        tid = parse_task_id(task_id)
+        return self._write("sic_cancel", {"taskId": tid}, {"taskId": tid})
+
+    def sic_finalize_task(self, task_id) -> dict:
+        tid = parse_task_id(task_id)
+        return self._write("sic_finalize", {"taskId": tid}, {"taskId": tid})
+
+    def sic_resolve_dispute(self, task_id, worker_share_bps) -> dict:
+        tid = parse_task_id(task_id)
+        bps = _parse_bps(worker_share_bps)
+        return self._write(
+            "sic_resolve",
+            {"taskId": tid, "workerShareBps": bps},
+            {"taskId": tid, "workerShareBps": bps},
+        )
 
     def close(self) -> None:
         if self._proc is not None:
@@ -245,6 +318,50 @@ class SicMcpClient:
     def sic_refund_task(self, task_id) -> dict:
         tid = parse_task_id(task_id)
         return self._write("sic_refund", {"taskId": tid}, {"taskId": tid})
+
+    def sic_preview_resolve(self, task_id, worker_bps) -> dict:
+        """Read-only: preview a dispute resolution split. Sends nothing."""
+        tid = parse_task_id(task_id)
+        bps = _parse_bps(worker_bps)
+        return self._call(
+            "sic_preview_resolve", {"taskId": tid, "workerBps": bps}
+        )
+
+    # -- recovery / lifecycle write tools (opt-in; dry-run by default) ----
+    def sic_assign_worker(self, task_id, worker: str) -> dict:
+        tid = parse_task_id(task_id)
+        address = validate_worker_address(worker)
+        return self._write(
+            "sic_assign_worker",
+            {"taskId": tid, "worker": address},
+            {"taskId": tid, "worker": address},
+        )
+
+    def sic_dispute_task(self, task_id, reason: str) -> dict:
+        tid = parse_task_id(task_id)
+        require_text(reason, "reason")
+        return self._write(
+            "sic_dispute",
+            {"taskId": tid, "reason": reason},
+            {"taskId": tid, "reason": reason},
+        )
+
+    def sic_cancel_task(self, task_id) -> dict:
+        tid = parse_task_id(task_id)
+        return self._write("sic_cancel", {"taskId": tid}, {"taskId": tid})
+
+    def sic_finalize_task(self, task_id) -> dict:
+        tid = parse_task_id(task_id)
+        return self._write("sic_finalize", {"taskId": tid}, {"taskId": tid})
+
+    def sic_resolve_dispute(self, task_id, worker_share_bps) -> dict:
+        tid = parse_task_id(task_id)
+        bps = _parse_bps(worker_share_bps)
+        return self._write(
+            "sic_resolve",
+            {"taskId": tid, "workerShareBps": bps},
+            {"taskId": tid, "workerShareBps": bps},
+        )
 
     def close(self) -> None:
         close = getattr(self._transport, "close", None)

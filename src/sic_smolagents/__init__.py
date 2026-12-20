@@ -3,11 +3,12 @@
 from .client import McpError, SicMcpClient, StdioMcpTransport
 from .mock import MockSicTransport
 from .safety import SafetyError, SicConfig
-from .tools import SMOLAGENTS_AVAILABLE, make_tools
+from .tools import ROLE_TOOL_CLASSES, SMOLAGENTS_AVAILABLE, make_tools
 
 __all__ = [
     "McpError",
     "MockSicTransport",
+    "ROLE_TOOL_CLASSES",
     "SMOLAGENTS_AVAILABLE",
     "SafetyError",
     "SicConfig",
@@ -16,4 +17,4 @@ __all__ = [
     "make_tools",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

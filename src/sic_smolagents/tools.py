@@ -176,6 +176,100 @@ class SicRefundTaskTool(_SicTool):
         return _render(self.client.sic_refund_task(task_id))
 
 
+class SicPreviewResolveTool(_SicTool):
+    name = "sic_preview_resolve"
+    description = (
+        "Preview a dispute resolution split for a task at a worker share in "
+        "basis points (0-10000) without sending anything. Read-only."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."},
+        "worker_bps": {
+            "type": "string",
+            "description": "Worker share in basis points, integer 0-10000 as a string.",
+        },
+    }
+
+    def forward(self, task_id: str, worker_bps: str) -> str:
+        return _render(self.client.sic_preview_resolve(task_id, worker_bps))
+
+
+class SicAssignWorkerTool(_SicTool):
+    name = "sic_assign_worker"
+    description = (
+        "Poster assigns a worker address to an open SIC task. "
+        "Dry-run unless writes are armed."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."},
+        "worker": {"type": "string", "description": "Worker address (0x...)."},
+    }
+
+    def forward(self, task_id: str, worker: str) -> str:
+        return _render(self.client.sic_assign_worker(task_id, worker))
+
+
+class SicDisputeTaskTool(_SicTool):
+    name = "sic_dispute_task"
+    description = (
+        "Poster disputes a submitted result instead of accepting it; funds stay "
+        "locked until resolution. Dry-run unless writes are armed."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."},
+        "reason": {"type": "string", "description": "Why the result is disputed."},
+    }
+
+    def forward(self, task_id: str, reason: str) -> str:
+        return _render(self.client.sic_dispute_task(task_id, reason))
+
+
+class SicCancelTaskTool(_SicTool):
+    name = "sic_cancel_task"
+    description = (
+        "Poster cancels an open/assigned SIC task; escrow returns in full. "
+        "Dry-run unless writes are armed."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."}
+    }
+
+    def forward(self, task_id: str) -> str:
+        return _render(self.client.sic_cancel_task(task_id))
+
+
+class SicFinalizeTaskTool(_SicTool):
+    name = "sic_finalize_task"
+    description = (
+        "Finalize a submitted SIC task after the review window: worker is paid "
+        "amount minus the 0.50% fee. Dry-run unless writes are armed."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."}
+    }
+
+    def forward(self, task_id: str) -> str:
+        return _render(self.client.sic_finalize_task(task_id))
+
+
+class SicResolveDisputeTool(_SicTool):
+    name = "sic_resolve_dispute"
+    description = (
+        "Arbiter resolves a disputed SIC task, splitting escrow by worker share "
+        "in basis points (0-10000). Dry-run unless writes are armed."
+    )
+    inputs = {
+        "task_id": {"type": "string", "description": "Task id, a positive integer."},
+        "worker_share_bps": {
+            "type": "string",
+            "description": "Worker share in basis points, integer 0-10000 as a string.",
+        },
+    }
+
+    def forward(self, task_id: str, worker_share_bps: str) -> str:
+        return _render(self.client.sic_resolve_dispute(task_id, worker_share_bps))
+
+
 ALL_TOOL_CLASSES = (
     SicConfigTool,
     SicQuoteTool,
@@ -186,10 +280,54 @@ ALL_TOOL_CLASSES = (
     SicSubmitResultTool,
     SicAcceptTaskTool,
     SicRefundTaskTool,
+    SicPreviewResolveTool,
+    SicAssignWorkerTool,
+    SicDisputeTaskTool,
+    SicCancelTaskTool,
+    SicFinalizeTaskTool,
+    SicResolveDisputeTool,
 )
 
+READ_TOOL_CLASSES = (
+    SicConfigTool,
+    SicQuoteTool,
+    SicListTasksTool,
+    SicReadTaskTool,
+    SicPreviewResolveTool,
+)
 
-def make_tools(client: SicMcpClient | None = None) -> list:
-    """All nine SIC tools bound to one client, ready for a smolagents agent."""
+# Role separation: a worker agent never even receives accept/post/resolve
+# tools, so it cannot accept its own submission through this surface.
+ROLE_TOOL_CLASSES = {
+    "read-only": READ_TOOL_CLASSES,
+    "poster": READ_TOOL_CLASSES
+    + (
+        SicPostTaskTool,
+        SicAssignWorkerTool,
+        SicAcceptTaskTool,
+        SicDisputeTaskTool,
+        SicRefundTaskTool,
+        SicCancelTaskTool,
+        SicFinalizeTaskTool,
+    ),
+    "worker": READ_TOOL_CLASSES + (SicClaimTaskTool, SicSubmitResultTool),
+    "arbiter": READ_TOOL_CLASSES + (SicResolveDisputeTool,),
+    "all": ALL_TOOL_CLASSES,
+}
+
+
+def make_tools(
+    client: SicMcpClient | None = None, role: str = "all"
+) -> list:
+    """SIC tools bound to one client, ready for a smolagents agent.
+
+    role: "all" (15 tools), "read-only" (5), "poster" (12), "worker" (7,
+    no accept/post/resolve), or "arbiter" (6). Give each agent only the
+    tools its role needs.
+    """
+    if role not in ROLE_TOOL_CLASSES:
+        raise ValueError(
+            f"unknown role {role!r}; expected one of {sorted(ROLE_TOOL_CLASSES)}"
+        )
     client = client or SicMcpClient()
-    return [tool_class(client) for tool_class in ALL_TOOL_CLASSES]
+    return [tool_class(client) for tool_class in ROLE_TOOL_CLASSES[role]]

@@ -27,9 +27,31 @@ server (`npx -y sic-escrow-mcp`); no contract code is copied and
 | `sic_submit_result` | write | Submit a result for a claimed task |
 | `sic_accept_task` | write | Poster accepts; worker paid amount − 0.50% fee |
 | `sic_refund_task` | write | Full refund to poster, no fee |
+| `sic_preview_resolve` | read | Preview a dispute split at a worker share (bps) |
+| `sic_assign_worker` | write | Poster assigns a worker to an open task |
+| `sic_dispute_task` | write | Poster disputes a submission; funds stay locked |
+| `sic_cancel_task` | write | Poster cancels open/assigned task; full refund |
+| `sic_finalize_task` | write | Finalize after review window; worker paid − fee |
+| `sic_resolve_dispute` | write | Arbiter splits escrow by worker share (bps) |
 
-Write tools map to the MCP server's `sic_post_task` / `sic_claim` /
-`sic_submit` / `sic_accept` / `sic_refund`.
+All 15 tools of the published `sic-escrow-mcp` server are wrapped
+(verified against its live `tools/list`): write tools map to
+`sic_post_task` / `sic_assign_worker` / `sic_claim` / `sic_submit` /
+`sic_accept` / `sic_dispute` / `sic_refund` / `sic_cancel` /
+`sic_finalize` / `sic_resolve`.
+
+### Role separation
+
+`make_tools(role=...)` hands each agent only its own surface, so a worker
+agent cannot accept its own submission — the tool is not in its set:
+
+| Role | Tools |
+| --- | --- |
+| `read-only` | 5 read tools, no writes at all |
+| `poster` | read + post/assign/accept/dispute/refund/cancel/finalize (12) |
+| `worker` | read + claim/submit only (7) |
+| `arbiter` | read + resolve dispute (6) |
+| `all` | all 15 (default) |
 
 ## Install
 
@@ -44,7 +66,7 @@ pip install smolagents          # agent framework (tools also run without it)
 from smolagents import CodeAgent, InferenceClientModel
 from sic_smolagents import make_tools
 
-agent = CodeAgent(tools=make_tools(), model=InferenceClientModel())
+agent = CodeAgent(tools=make_tools(role="poster"), model=InferenceClientModel())
 agent.run("Quote the fee for a 1 USDC SIC task, then show me a dry-run "
           "preview of posting it. Do not broadcast anything.")
 ```
@@ -116,16 +138,24 @@ python3 scripts/demo.py
 python3 -m unittest discover -s tests -v
 ```
 
-Stdlib only — no smolagents, Node, Anvil, or network needed. Coverage:
-amount parsing (no floats), dry-run writes never touching the transport,
-mainnet refusal, spend cap, key redaction, distinct-signer check, and the
-full hire-and-pay + refund loops against the mock with exact balance
-deltas.
+Stdlib only — no smolagents, Node, Anvil, or network needed. Coverage
+(33 tests): amount parsing (no floats), dry-run writes never touching
+the transport (all 10 write tools), mainnet refusal, spend cap, key
+redaction, distinct-signer check, role tool sets (worker has no
+accept/post/resolve), bps validation, and against the mock with exact
+balance deltas: full hire-and-pay, refund, assign+cancel, finalize,
+worker self-accept refused, dispute → preview → arbiter resolve at 0%
+and 50%.
+
+Verified separately with the real framework installed
+(smolagents 1.26.1): every role set instantiates as genuine
+`smolagents.Tool` subclasses — all 15 / read-only 5 / poster 12 /
+worker 7 / arbiter 6.
 
 ## Status
 
 Early work for siccfo/sic-escrow bounty P1 (issue #111). Tools, safety
-gates, 23 unit tests, the offline mock demo, and a local Anvil
+gates, 33 unit tests, the offline mock demo, and a local Anvil
 end-to-end run through the real `sic-escrow-mcp` server (against the
 ABI-compatible local stand-in contract above) are in place, with
 transcripts in `demo/`. Remaining: the same run against the upstream
