@@ -1,0 +1,36 @@
+Local Anvil end-to-end transcript (chain 31337, MockUSDC, no real funds).
+Contracts: contracts/LocalSicDemo.sol — minimal ABI-compatible local stand-in
+written for this repo, NOT the upstream SICEscrow deployment.
+Server: real published sic-escrow-mcp via npx stdio, driven by the
+smolagents tools in src/sic_smolagents (two distinct Anvil dev signers).
+Command: bash scripts/deploy_and_demo_anvil.sh (keys via env only)
+
+MockUSDC deployed: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+LocalSicEscrow deployed: 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+Minted 10000000000 base units to poster 0x90F79bf6EB2c4f870365E785982E1f101E93b906
+MODE: local Anvil (chain 31337) via real sic-escrow-mcp stdio server (npx).
+escrow=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 mockUSDC=0x5FbDB2315678afecb367f032d93F642f64180aa3
+poster=0x90F79bf6EB2c4f870365E785982E1f101E93b906 worker=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 treasury=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+balances before: {'poster': '10000.000000', 'worker': '0.000000', 'treasury': '0.000000', 'escrow': '0.000000'}
+
+[1] sic_quote 1 USDC
+{'amount': '1000000', 'amountUsdc': '1.000000', 'symbol': 'USDC', 'feeBps': 50, 'fee': '5000', 'feeUsdc': '0.005000', 'workerNet': '995000', 'workerNetUsdc': '0.995000', 'withinSpendLimit': True, 'withinTaskCap': True}
+
+[2] sic_post_task (poster locks 1 USDC, open task)
+{'dryRun': False, 'wouldCall': 'postTask', 'call': 'postTask', 'spec': 'Summarize the SIC escrow flow.', 'worker': None, 'amount': '1000000', 'amountUsdc': '1.000000', 'deadlineUnixSeconds': '1797879418', 'fee': '5000', 'feeUsdc': '0.005000', 'workerNet': '995000', 'workerNetUsdc': '0.995000', 'needsApproval': True, 'signerBalance': '10000000000', 'taskId': '1', 'tx': '0x75b1b8c7e6fe9e5b9be4c68299e147129731a23c9d43c07acdb02ca048ac98ff'}
+
+[3] sic_claim_task (worker)
+{'dryRun': False, 'taskId': '1', 'tx': '0x3adb682c3070f7cc0be55330016158d2cdafd12fd0dd72fe0193c89a9aef7f4e', 'status': 'Assigned', 'amount': '1000000'}
+
+[4] sic_submit_result (worker)
+{'dryRun': False, 'taskId': '1', 'result': 'Done: summary delivered.', 'tx': '0xf78a50cb8fe863c77d2a51289ef9cfdeff547761d2b2fd4e9ce3024a5ff1c743', 'status': 'Submitted', 'amount': '1000000'}
+
+[5] sic_accept_task (poster pays worker minus 0.50% fee)
+{'dryRun': False, 'taskId': '1', 'tx': '0xb549baf2e7f1afaceb14bba26adc6ff2b2819f3362da2159106fe88781d79abe', 'status': 'Accepted', 'amount': '1000000'}
+
+[6] sic_read_task
+{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '1000000', 'deadline': '1797879418', 'postedAt': '1797793019', 'submittedAt': '1797793026', 'feeBpsSnapshot': 50, 'status': 5, 'statusName': 'Accepted', 'specHash': '0x5e65476127db201a7f502c4acc48cf75471257fa62583361c1a61f017cb7dffd', 'resultHash': '0xcac22fbb03005bacae1b4b714883261ef8ab651c69a9cad7fee7d834fceb360e', 'disputeReasonHash': '0x0000000000000000000000000000000000000000000000000000000000000000', 'amountUsdc': '1.000000'}
+
+balances after:  {'poster': '9999.000000', 'worker': '0.995000', 'treasury': '0.005000', 'escrow': '0.000000'}
+deltas:          {'poster': '-1.000000', 'worker': '0.995000', 'treasury': '0.005000', 'escrow': '0.000000'}
+ASSERT OK: poster -1.000000, worker +0.995000, treasury +0.005000 (50 bps), escrow delta 0.000000.

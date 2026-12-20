@@ -1,0 +1,33 @@
+MODE: mock (in-memory MCP fake) — NOT an on-chain run.
+Anvil mode unavailable, missing: anvil binary, forge binary, SIC_RPC_URL, SIC_ESCROW_ADDRESS, SIC_USDC_ADDRESS, SIC_POSTER_KEY, SIC_WORKER_KEY
+
+balances before: {'poster': '10.000000', 'worker': '0.000000', 'treasury': '0.000000'}
+
+[1] sic_quote 1 USDC
+{
+  "amount": "1000000",
+  "fee": "5000",
+  "feeBps": 50,
+  "mock": true,
+  "workerNet": "995000"
+}
+
+[2] sic_post_task (poster locks 1 USDC, open task)
+{'dryRun': False, 'taskId': '1', 'tx': 'mock-tx-f233004dc5512d16', 'amount': '1000000', 'mock': True}
+
+[3] sic_claim_task (worker)
+{'dryRun': False, 'tx': 'mock-tx-dc45976404de9a7e', 'status': 'Claimed', 'mock': True}
+
+[4] sic_submit_result (worker)
+{'dryRun': False, 'tx': 'mock-tx-ec1e269942f566de', 'status': 'Submitted', 'mock': True}
+
+[5] sic_accept_task (poster pays worker minus 0.50% fee)
+{'dryRun': False, 'tx': 'mock-tx-8061c517e727babe', 'status': 'Paid', 'amount': '1000000', 'fee': '5000', 'workerNet': '995000', 'mock': True}
+
+[6] sic_read_task
+{'id': '1', 'status': 'Paid', 'amount': '1000000', 'poster': 'poster', 'worker': 'worker', 'mock': True}
+
+balances after:  {'poster': '9.000000', 'worker': '0.995000', 'treasury': '0.005000'}
+deltas:          {'poster': '-1.000000', 'worker': '0.995000', 'treasury': '0.005000'}
+ASSERT OK: poster -1.000000, worker +0.995000, treasury +0.005000 (50 bps), escrow empty.
+Mock demo passed. No chain was touched, no funds moved.
