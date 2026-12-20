@@ -8,7 +8,7 @@ the work is accepted. All chain access goes through the published
 server (`npx -y sic-escrow-mcp`); no contract code is copied and
 `SICEscrow.sol` is untouched.
 
-> **Read first:** SIC is AI-reviewed only, not independently audited, and
+> **Read first:** SIC has had automated review only, not an independent audit, and
 > capped (100 USDC per task / 1,000 USDC total on the live deployment).
 > Writes here are **dry-run by default** and Base mainnet is refused unless
 > you opt in explicitly. Start local, read the dry-run previews, and only
