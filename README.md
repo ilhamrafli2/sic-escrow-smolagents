@@ -8,7 +8,7 @@ the work is accepted. All chain access goes through the published
 server (`npx -y sic-escrow-mcp`); no contract code is copied and
 `SICEscrow.sol` is untouched.
 
-> **Read first:** SIC has had automated review only, not an independent audit, and
+> **Read first:** SIC is AI-reviewed only, not independently audited, and
 > capped (100 USDC per task / 1,000 USDC total on the live deployment).
 > Writes here are **dry-run by default** and Base mainnet is refused unless
 > you opt in explicitly. Start local, read the dry-run previews, and only
@@ -139,7 +139,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 Stdlib only — no smolagents, Node, Anvil, or network needed. Coverage
-(33 tests): amount parsing (no floats), dry-run writes never touching
+(34 tests): amount parsing (no floats), dry-run writes never touching
 the transport (all 10 write tools), mainnet refusal, spend cap, key
 redaction, distinct-signer check, role tool sets (worker has no
 accept/post/resolve), bps validation, and against the mock with exact
@@ -155,12 +155,17 @@ worker 7 / arbiter 6.
 ## Status
 
 Early work for siccfo/sic-escrow bounty P1 (issue #111). Tools, safety
-gates, 33 unit tests, the offline mock demo, and a local Anvil
+gates, 34 unit tests, the offline mock demo, and a local Anvil
 end-to-end run through the real `sic-escrow-mcp` server (against the
 ABI-compatible local stand-in contract above) are in place, with
-transcripts in `demo/`. Remaining: the same run against the upstream
-`SICEscrow` `DeployLocal` deployment, and the README-table PR to the
-SIC repo.
+transcripts in `demo/`. A live read-only check against the Base
+mainnet deployment (no key loaded, writes disabled) is captured in
+`demo/live-readonly-2026-12-21.txt`: chainId 8453, feeBps 50,
+nextTaskId 10, totalEscrowed 15.000000 USDC, 9 tasks listed
+(8 Accepted, 1 Assigned). Wheel and sdist build cleanly
+(`python -m build`) and the wheel installs into a fresh venv.
+Remaining: the same settlement run against the upstream `SICEscrow`
+`DeployLocal` deployment, within one day of assignment.
 
 ## License
 

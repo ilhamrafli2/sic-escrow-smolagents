@@ -159,3 +159,13 @@ class TestRecoveryArmed(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestUnknownToolDeny(unittest.TestCase):
+    def test_unknown_tool_denied_before_transport(self):
+        from sic_smolagents.client import ALL_TOOLS
+        self.assertEqual(len(ALL_TOOLS), 15)
+        class _Boom:
+            def call_tool(self, n, a): raise AssertionError("transport touched")
+        c = SicMcpClient(transport=_Boom())
+        with self.assertRaises(Exception):
+            c._call("sic_evil_injected", {})

@@ -42,6 +42,8 @@ WRITE_TOOLS = (
 )
 
 PROTOCOL_VERSION = "2024-11-05"
+ALL_TOOLS = READ_TOOLS + WRITE_TOOLS
+assert len(ALL_TOOLS) == 15 and len(set(ALL_TOOLS)) == 15
 
 
 
@@ -224,6 +226,8 @@ class SicMcpClient:
         return self._transport
 
     def _call(self, name: str, arguments: dict) -> dict:
+        if name not in ALL_TOOLS:
+            raise SafetyError(f"unknown tool denied: {name}")
         self.config.assert_network_allowed()
         try:
             result = self._get_transport().call_tool(name, arguments)
