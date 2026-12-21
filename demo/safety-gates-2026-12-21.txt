@@ -1,0 +1,13 @@
+Safety gates — offline + live read-only vs published sic-escrow-mcp, Base mainnet, no key, writes disabled
+Date (Asia/Jakarta): 2026-12-21 10:33 WIB
+$ python3 scripts/safety_gates.py --live
+PASS  1 mainnet refused without opt-in  refused before transport: Refusing Base mainnet: set SIC_MAINNET=true explicitly to opt in. Default configuration targets a local chain only.
+PASS  3 write is dry-run, no transaction sent  dryRun=True writesEnabled=False transportCalls=[]
+PASS  4 signer key never appears in output  checked ['dry-run output', 'redacted error text', 'repr(config)']; leaked in: none
+PASS  5 task above spend cap refused  refused before transport: Refusing task of 5.000001 USDC (5000001 base units). SIC_MCP_MAX_TASK_USDC cap is 5.000000 USDC (5000000 base units).
+live config: {"arbiter": "0xBFCa846b085C94C490488d036735ce903da2FaAa", "audited": false, "chainId": 8453, "decimals": 6, "escrow": "0x6A156bB17046cb941B79AC7691b242163F98a472", "feeBps": 50, "feeRecipient": "0xBFCa846b085C94C490488d036735ce903da2FaAa", "mainnetEnabled": true, "maxFeeBps": 99, "maxTaskAmount": "100000000", "maxTaskAmountUsdc": "100.000000", "maxTotalEscrowed": "1000000000", "maxTotalEscrowedUsdc": "1000.000000", "mcpSpendLimitBaseUnits": "5000000", "mcpSpendLimitUsdc": "5.000000", "newTasksPaused": false, "nextTaskId": "10", "reviewWindow": "259200", "signer": null, "symbol": "USDC", "totalEscrowed": "15000000", "totalEscrowedUsdc": "15.000000", "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "version": "SICEscrow-0.3.0", "writesEnabled": false}
+PASS  2 live writes disabled, no signer  writesEnabled=False signer=None
+live quote 1 USDC: {"amount": "1000000", "amountUsdc": "1.000000", "fee": "5000", "feeBps": 50, "feeUsdc": "0.005000", "symbol": "USDC", "withinSpendLimit": true, "withinTaskCap": true, "workerNet": "995000", "workerNetUsdc": "0.995000"}
+live list_tasks: {"result": [{"id": "1", "status": "Accepted", "amount": "0", "amountUsdc": "0.000000", "poster": "0xBFCa846b085C94C490488d036735ce903da2FaAa", "worker": "0xBeA03Ee7f9FbeA92B5443F3DEedeC2FB7E0c4615", "deadlineUnixSeconds": "1796374112"}, {"id": "2", "status": "Accepted", "amount": "0", "amountUsdc": "0.000000", "poster": "0xBFCa846b085C94C490488d036735ce903da2FaAa", "worker": "0x93Be7f04DE2FD79379F910f598D13e16E5d8e867", "deadlineUnixSeconds": "1797694408"}, {"id": "3", "status": "Accepted", "amo
+SAFETY GATES OK: 5/5 passed
+exit:0

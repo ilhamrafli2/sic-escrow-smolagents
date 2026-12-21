@@ -93,6 +93,20 @@ sends nothing — the agent literally cannot spend until you arm writes.
 - **Two distinct signers.** The demo asserts poster ≠ worker key (by
   digest comparison) because a poster cannot claim its own task.
 
+One command proves the gates end to end (offline recording transport +
+live read-only config against the published MCP server, no key loaded):
+
+```bash
+python3 scripts/safety_gates.py --live   # 5/5 gates, exit non-zero on failure
+```
+
+Captured run: [`demo/safety-gates-2026-12-21.txt`](demo/safety-gates-2026-12-21.txt)
+(mainnet refused without opt-in, live `writesEnabled=false` / signer null,
+dry-run write with no transaction sent, key redaction, spend cap refused).
+The live read-only smoke itself is
+[`scripts/live_readonly_smoke.py`](scripts/live_readonly_smoke.py), captured in
+[`demo/live-readonly-2026-12-21.txt`](demo/live-readonly-2026-12-21.txt).
+
 ## Configuration
 
 ```bash
